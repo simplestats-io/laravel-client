@@ -120,12 +120,7 @@ class StripeChargeResolver
         $price = $this->get("/v1/prices/{$priceId}", ['expand' => ['product']]);
         $recurring = $price['recurring'] ?? [];
 
-        $interval = match ([$recurring['interval'] ?? null, (int) ($recurring['interval_count'] ?? 1)]) {
-            ['month', 1] => SubscriptionInterval::Month,
-            ['month', 3] => SubscriptionInterval::Quarter,
-            ['month', 12], ['year', 1] => SubscriptionInterval::Year,
-            default => null,
-        };
+        $interval = SubscriptionInterval::fromBillingCycle($recurring['interval'] ?? null, (int) ($recurring['interval_count'] ?? 1));
 
         if (! $interval) {
             return null;

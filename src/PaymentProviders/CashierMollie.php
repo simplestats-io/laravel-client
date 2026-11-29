@@ -136,11 +136,6 @@ class CashierMollie implements PaymentProvider
             return null;
         }
 
-        return match ([rtrim($period, 's'), $count]) {
-            ['month', 1] => SubscriptionInterval::Month,
-            ['month', 3] => SubscriptionInterval::Quarter,
-            ['month', 12], ['year', 1] => SubscriptionInterval::Year,
-            default => null,
-        };
+        return SubscriptionInterval::fromBillingCycle($period, $count);
     }
 }

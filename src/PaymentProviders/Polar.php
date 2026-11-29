@@ -4,7 +4,6 @@ namespace SimpleStatsIo\LaravelClient\PaymentProviders;
 
 use Danestves\LaravelPolar\Data\Order as PolarOrder;
 use Danestves\LaravelPolar\Enums\OrderStatus;
-use Danestves\LaravelPolar\Enums\RecurringInterval;
 use Danestves\LaravelPolar\Events\OrderPaid;
 use Danestves\LaravelPolar\Events\OrderRefunded;
 use Danestves\LaravelPolar\Order;
@@ -76,12 +75,7 @@ class Polar implements PaymentProvider
             return null;
         }
 
-        $interval = match ([$data->subscription->recurringInterval, $data->subscription->recurringIntervalCount]) {
-            [RecurringInterval::Month, 1] => SubscriptionInterval::Month,
-            [RecurringInterval::Month, 3] => SubscriptionInterval::Quarter,
-            [RecurringInterval::Month, 12], [RecurringInterval::Year, 1] => SubscriptionInterval::Year,
-            default => null,
-        };
+        $interval = SubscriptionInterval::fromBillingCycle($data->subscription->recurringInterval->value, $data->subscription->recurringIntervalCount);
 
         return $interval ? new TrackingSubscription(plan: $data->product?->name, interval: $interval) : null;
     }

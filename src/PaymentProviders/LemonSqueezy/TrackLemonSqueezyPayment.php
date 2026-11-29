@@ -76,12 +76,7 @@ class TrackLemonSqueezyPayment implements ShouldQueue
             return null;
         }
 
-        $interval = match ([$variant['interval'] ?? null, (int) ($variant['interval_count'] ?? 1)]) {
-            ['month', 1] => SubscriptionInterval::Month,
-            ['month', 3] => SubscriptionInterval::Quarter,
-            ['month', 12], ['year', 1] => SubscriptionInterval::Year,
-            default => null,
-        };
+        $interval = SubscriptionInterval::fromBillingCycle($variant['interval'] ?? null, (int) ($variant['interval_count'] ?? 1));
 
         if (! $interval) {
             return null;
