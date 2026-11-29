@@ -98,6 +98,7 @@ beforeEach(function () {
         'simplestats-client.tracking_types.payment.provider' => CashierMollie::class,
         'cashier_plans.plans' => [
             'pro-monthly' => ['interval' => '1 month'],
+            'pro-quarterly' => ['interval' => '3 months'],
             'pro-yearly' => ['interval' => ['generator' => 'advanced', 'value' => 12, 'period' => 'months']],
             'pro-weekly' => ['interval' => '1 week'],
         ],
@@ -199,6 +200,12 @@ it('tracks a renewal', function () {
         'subscription_interval' => 'year',
         'subscription_plan' => 'pro-yearly',
     ]);
+});
+
+it('tracks a three month interval as quarterly subscription', function () {
+    event(new OrderPaymentPaid($order = mollieOrder($this->user, plan: 'pro-quarterly'), molliePayment($order)));
+
+    expect(sentMolliePayments()[0])->toMatchArray(['subscription_interval' => 'quarter', 'subscription_plan' => 'pro-quarterly']);
 });
 
 it('tracks a one-time charge without subscription', function (?string $plan) {

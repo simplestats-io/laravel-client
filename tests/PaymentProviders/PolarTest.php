@@ -234,6 +234,12 @@ it('tracks a renewal order', function () {
     expect(sentPolarPayments()[0])->toMatchArray(['gross' => 1190, 'subscription_interval' => 'year', 'subscription_plan' => 'Pro']);
 });
 
+it('tracks a three month cycle as quarterly subscription', function () {
+    dispatchPolarOrderPaid($this->user, polarOrderData(subscription: ['month', 3]));
+
+    expect(sentPolarPayments()[0])->toMatchArray(['gross' => 1190, 'subscription_interval' => 'quarter', 'subscription_plan' => 'Pro']);
+});
+
 it('tracks a one-time purchase without subscription', function (?array $subscription) {
     dispatchPolarOrderPaid($this->user, polarOrderData(subscription: $subscription));
 

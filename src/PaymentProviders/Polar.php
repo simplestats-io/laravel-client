@@ -78,6 +78,7 @@ class Polar implements PaymentProvider
 
         $interval = match ([$data->subscription->recurringInterval, $data->subscription->recurringIntervalCount]) {
             [RecurringInterval::Month, 1] => SubscriptionInterval::Month,
+            [RecurringInterval::Month, 3] => SubscriptionInterval::Quarter,
             [RecurringInterval::Month, 12], [RecurringInterval::Year, 1] => SubscriptionInterval::Year,
             default => null,
         };

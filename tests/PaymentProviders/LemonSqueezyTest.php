@@ -120,6 +120,14 @@ it('tracks an order with its subscription', function () {
     ]));
 });
 
+it('tracks a three month variant as quarterly subscription', function () {
+    $this->variant = ['is_subscription' => true, 'interval' => 'month', 'interval_count' => 3];
+
+    OrderCreated::dispatch($this->user, null, lemonSqueezyOrder());
+
+    expect(sentLemonSqueezyPayments()[0])->toMatchArray(['subscription_interval' => 'quarter', 'subscription_plan' => 'Pro']);
+});
+
 it('uses the local order key when orders are stored', function () {
     $order = (new Order)->forceFill(['id' => 7]);
 

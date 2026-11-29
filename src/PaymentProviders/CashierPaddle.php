@@ -125,6 +125,7 @@ class CashierPaddle implements PaymentProvider
 
             $interval = match ([$cycle['interval'] ?? null, (int) ($cycle['frequency'] ?? 1)]) {
                 ['month', 1] => SubscriptionInterval::Month,
+                ['month', 3] => SubscriptionInterval::Quarter,
                 ['month', 12], ['year', 1] => SubscriptionInterval::Year,
                 default => null,
             };

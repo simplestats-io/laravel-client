@@ -124,10 +124,20 @@ it('tracks an interval it cannot map as one-time payment', function () {
     $transaction = paddleTransaction($this->user);
 
     TransactionCompleted::dispatch($this->user, $transaction, paddlePayload([
-        'items' => [['price' => ['billing_cycle' => ['interval' => 'month', 'frequency' => 3]]]],
+        'items' => [['price' => ['billing_cycle' => ['interval' => 'month', 'frequency' => 6]]]],
     ]));
 
     expect(sentPayments()[0]['subscription_interval'])->toBeNull();
+});
+
+it('tracks a three month cycle as quarterly subscription', function () {
+    $transaction = paddleTransaction($this->user);
+
+    TransactionCompleted::dispatch($this->user, $transaction, paddlePayload([
+        'items' => [['price' => ['billing_cycle' => ['interval' => 'month', 'frequency' => 3]]]],
+    ]));
+
+    expect(sentPayments()[0]['subscription_interval'])->toBe('quarter');
 });
 
 it('tracks a twelve month cycle as yearly subscription', function () {

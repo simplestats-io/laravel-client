@@ -150,6 +150,22 @@ it('tracks a subscription charge with plan, interval and net from the invoice', 
     ]);
 });
 
+it('tracks a three month price as quarterly subscription', function () {
+    $this->stripeResponses['/v1/invoice_payments'] = stripeSubscriptionInvoice([stripeSubscriptionLine('price_quarterly')]);
+    $this->stripeResponses['/v1/prices/price_quarterly'] = [
+        'id' => 'price_quarterly',
+        'recurring' => ['interval' => 'month', 'interval_count' => 3],
+        'product' => ['id' => 'prod_1', 'name' => 'Pro'],
+    ];
+
+    stripeWebhook();
+
+    expect(sentStripePayments()[0])->toMatchArray([
+        'subscription_interval' => 'quarter',
+        'subscription_plan' => 'Pro',
+    ]);
+});
+
 it('sends the remaining amount after a partial refund and zero after a full one', function (int $refunded, int $gross, int $net) {
     $this->stripeResponses['/v1/charges/ch_1'] = stripeCharge(['amount_refunded' => $refunded]);
     $this->stripeResponses['/v1/invoice_payments'] = stripeSubscriptionInvoice([]);
