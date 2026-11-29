@@ -2,6 +2,27 @@
 
 All notable changes to `simplestats-client` will be documented in this file.
 
+## v6.5.0 - 2026-11-29
+
+### Upgrade notes
+
+- Self-hosted: update your SimpleStats server to v7.14.0 or newer before updating the client. An older server rejects quarterly payments, and the client drops a rejected payment.
+
+### Added
+
+- Quarterly subscriptions: `SubscriptionInterval::Quarter`. Cashier Stripe, Cashier Paddle, Cashier Mollie, Lemon Squeezy and Polar track a billing cycle of three months as quarterly, so it counts in MRR instead of as a one-time payment.
+- `SubscriptionInterval::fromBillingCycle()` maps a billing cycle (unit and count) to an interval for all payment providers.
+
+### What's Changed
+
+* Track quarterly subscriptions by @joelclermont in https://github.com/simplestats-io/laravel-client/pull/38
+
+### New Contributors
+
+* @joelclermont made their first contribution in https://github.com/simplestats-io/laravel-client/pull/38
+
+**Full Changelog**: https://github.com/simplestats-io/laravel-client/compare/v6.4.0...v6.5.0
+
 ## v6.4.0 - 2026-11-27
 
 ### Added
@@ -205,6 +226,7 @@ The new block is off by default. Republish or add it manually to `config/simples
 
 
 
+
 ```
 Existing installs whose published config predates this release are unaffected: without the key, no route is registered and nothing changes.
 
@@ -226,6 +248,7 @@ Add this to your layout, for example `resources/views/layout.antlers.html` in St
 <noscript>
     <img src="/assets/v" alt="" width="1" height="1" style="position:absolute">
 </noscript>
+
 
 
 
@@ -328,6 +351,7 @@ public function getTrackingSubscription(): ?TrackingSubscription
 
 
 
+
 ```
 For subscription payments, return a `TrackingSubscription` with the plan and interval so we can attribute and segment recurring revenue:
 
@@ -343,6 +367,7 @@ public function getTrackingSubscription(): ?TrackingSubscription
         default => null,
     };
 }
+
 
 
 
@@ -420,6 +445,7 @@ To get started, set in `config/simplestats-client.php`:
 
 
 
+
 ```
 See the [custom properties docs](https://simplestats.io/docs/how-to-track-custom-properties.html) for the full walkthrough.
 
@@ -460,6 +486,7 @@ For headless / SPA / stateless setups, set in `config/simplestats-client.php`:
 ```php
 'middleware_groups' => ['api'],
 'tracking_storage' => 'cache',
+
 
 
 
