@@ -122,6 +122,7 @@ class StripeChargeResolver
 
         $interval = match ([$recurring['interval'] ?? null, (int) ($recurring['interval_count'] ?? 1)]) {
             ['month', 1] => SubscriptionInterval::Month,
+            ['month', 3] => SubscriptionInterval::Quarter,
             ['month', 12], ['year', 1] => SubscriptionInterval::Year,
             default => null,
         };
