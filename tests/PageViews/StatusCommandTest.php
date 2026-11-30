@@ -1,5 +1,7 @@
 <?php
 
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use SimpleStatsIo\LaravelClient\PaymentProviders\CashierPaddle;
@@ -13,13 +15,19 @@ beforeEach(function () {
 });
 
 it('reports a healthy setup with an active worker', function () {
+    // A fixed instant and the full captured output instead of expectsOutputToContain:
+    // this test failed once in CI without a local repro, and on a failure the message
+    // now shows the whole output.
+    $this->travelTo(CarbonImmutable::parse('2026-01-01 12:00:00'));
     config(['queue.default' => 'database']);
     Cache::put(PageViewBuffer::HEARTBEAT_CACHE_KEY, ['at' => now()->getTimestamp() - 12], 3600);
 
-    $this->artisan('simplestats:status')
-        ->expectsOutputToContain('reachable, token valid')
-        ->expectsOutputToContain(extension_loaded('pcntl') ? 'seen 12 s ago' : 'pcntl')
-        ->assertSuccessful();
+    $exitCode = Artisan::call('simplestats:status');
+
+    expect($exitCode)->toBe(0)
+        ->and(Artisan::output())
+        ->toContain('reachable, token valid')
+        ->toContain(extension_loaded('pcntl') ? 'seen 12 s ago' : 'pcntl');
 
     Http::assertSent(fn ($request) => str_ends_with($request->url(), 'stats-views') && $request['views'] === []);
 });
