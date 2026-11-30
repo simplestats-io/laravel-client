@@ -1,6 +1,6 @@
 {
     "name": "simplestats-io/laravel-client",
-    "description": "Server-side analytics for Laravel that follows the full funnel from visit to registration to payment, attributed to the channel that drove it. Revenue, MRR, churn and ad-spend profit (ROAS/CAC) per channel. GDPR compliant, ad-blocker proof.",
+    "description": "Laravel analytics, server-side: follows the full funnel from visit to registration to payment, attributed to the channel that drove it. Revenue, MRR, churn and ROAS/CAC per channel. GDPR compliant, ad-blocker proof.",
     "keywords": [
         "simplestats-io",
         "laravel",
