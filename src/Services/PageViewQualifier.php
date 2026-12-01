@@ -14,6 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Decides whether a request of an already tracked visitor is a page view, based on
  * the request headers and the final response only. Visitor identity, dedup and the
  * daily cap are not part of it (see PageViewState).
+ *
+ * The SimpleStats backend applies the same document rules to hits of edge functions
+ * (StatsHitService), keep both in sync.
  */
 class PageViewQualifier
 {
