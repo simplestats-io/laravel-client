@@ -4,7 +4,6 @@ namespace SimpleStatsIo\LaravelClient\Middleware;
 
 use Carbon\CarbonInterface;
 use Closure;
-use DeviceDetector\DeviceDetector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use SimpleStatsIo\LaravelClient\Cache\DeviceDetectorCache;
@@ -19,6 +18,7 @@ use SimpleStatsIo\LaravelClient\Services\SkipRules;
 use SimpleStatsIo\LaravelClient\Storage\CacheTrackingStorage;
 use SimpleStatsIo\LaravelClient\Storage\TrackingStorage;
 use SimpleStatsIo\LaravelClient\Visitor;
+use SimpleStatsIo\PhpClient\Rules\Bot;
 use SimpleStatsIo\PhpClient\Rules\Host;
 use SimpleStatsIo\PhpClient\Rules\PageView;
 use Symfony\Component\HttpFoundation\Response;
@@ -402,32 +402,8 @@ class CheckTracking
 
     protected function isBot(Request $request): bool
     {
-        $userAgent = (string) $request->userAgent();
-
-        $detector = new DeviceDetector($userAgent);
-        $detector->discardBotInformation();
-        $detector->setCache(new DeviceDetectorCache);
-        $detector->parse();
-
-        if ($detector->isBot()) {
-            return true;
-        }
-
-        // device-detector treats headless browsers as regular browsers, but they are
-        // practically always automation, so match the User-Agent token directly.
-        if (Str::contains($userAgent, 'headless', ignoreCase: true)) {
-            return true;
-        }
-
-        if ($this->hasInconsistentBrowserHeaders($request)) {
-            return true;
-        }
-
-        // Real visitors come from browsers or mobile apps. Treat HTTP libraries
-        // (curl, python-requests, Go-http-client, ...), feed readers, media
-        // players, and PIM clients (email apps) as bot-like, as they almost
-        // always represent automated/scripted traffic in a web analytics context.
-        return ! $detector->isBrowser() && ! $detector->isMobileApp();
+        return Bot::isBot((string) $request->userAgent(), new DeviceDetectorCache)
+            || $this->hasInconsistentBrowserHeaders($request);
     }
 
     protected function hasInconsistentBrowserHeaders(Request $request): bool
