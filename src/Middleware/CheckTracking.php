@@ -19,6 +19,8 @@ use SimpleStatsIo\LaravelClient\Services\SkipRules;
 use SimpleStatsIo\LaravelClient\Storage\CacheTrackingStorage;
 use SimpleStatsIo\LaravelClient\Storage\TrackingStorage;
 use SimpleStatsIo\LaravelClient\Visitor;
+use SimpleStatsIo\PhpClient\Rules\Host;
+use SimpleStatsIo\PhpClient\Rules\PageView;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -238,40 +240,20 @@ class CheckTracking
         return null;
     }
 
-    /**
-     * Reduce a url/host value to its bare, lowercased host without a leading "www.".
-     *
-     * Kept in sync with HasStatsTracking::normalizeHost() (SimpleStats backend) and
-     * TrackingData::extractHost() (php-client); update all three together.
-     */
     protected function extractHost(?string $value): string
     {
-        if (empty($value)) {
-            return '';
-        }
-
-        $host = parse_url($value)['host']
-            ?? parse_url('https://'.$value)['host']
-            ?? '';
-
-        return Str::replaceStart('www.', '', Str::lower($host));
+        return Host::extract($value);
     }
 
+    /**
+     * A subdomain (asdf.my-app.com) may be a separate property (landing page, docs, status)
+     * whose traffic to the app is a legitimate referer, so it only counts as own when it is
+     * listed explicitly.
+     */
     protected function isOwnDomain(?string $value): bool
     {
-        $host = $this->extractHost($value);
-
-        if ($host === '') {
-            return false;
-        }
-
-        // Only exact hosts count as "own". A subdomain (asdf.my-app.com) may be a
-        // separate property (landing page, docs, status) whose traffic to the app is a
-        // legitimate referer, so it must not be dropped unless it is listed explicitly.
-        return collect([config('app.url'), ...(array) config('simplestats-client.own_domains', [])])
-            ->map(fn ($domain) => $this->extractHost(is_string($domain) ? $domain : null))
-            ->filter()
-            ->contains($host);
+        // Through extractHost(), so a subclass that overrides it keeps a consistent comparison.
+        return Host::isOwn($this->extractHost($value), [config('app.url'), ...(array) config('simplestats-client.own_domains', [])]);
     }
 
     /**
@@ -448,20 +430,9 @@ class CheckTracking
         return ! $detector->isBrowser() && ! $detector->isMobileApp();
     }
 
-    /**
-     * Chromium sends Sec-Fetch-* headers on every request since v76. A User-Agent
-     * claiming a modern Chromium browser without them is almost certainly a
-     * scripted client with a faked User-Agent (python/curl pretending to be Chrome).
-     * Safari and Firefox are deliberately not checked: their Sec-Fetch support
-     * arrived late and is less consistent.
-     */
     protected function hasInconsistentBrowserHeaders(Request $request): bool
     {
-        if (! preg_match('/Chrome\/(\d+)/', (string) $request->userAgent(), $matches)) {
-            return false;
-        }
-
-        return (int) $matches[1] >= 80 && ! $request->hasHeader('Sec-Fetch-Mode');
+        return PageView::hasInconsistentBrowserHeaders($request->userAgent(), $request->headers->all());
     }
 
     /**
@@ -472,9 +443,7 @@ class CheckTracking
      */
     protected function isPrefetchRequest(Request $request): bool
     {
-        return Str::contains($request->header('Sec-Purpose', ''), ['prefetch', 'prerender'])
-            || $request->header('Purpose') === 'prefetch'
-            || $request->header('X-Moz') === 'prefetch';
+        return PageView::isSpeculative($request->headers->all());
     }
 
     protected function resolveIp(Request $request): ?string

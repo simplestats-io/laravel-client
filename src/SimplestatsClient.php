@@ -24,6 +24,7 @@ use SimpleStatsIo\LaravelClient\PaymentProviders\ProviderPayment;
 use SimpleStatsIo\LaravelClient\Services\CustomPropertiesResolver;
 use SimpleStatsIo\LaravelClient\Services\PageViewSettings;
 use SimpleStatsIo\LaravelClient\Storage\TrackingStorage;
+use SimpleStatsIo\PhpClient\Rules\VisitorHash;
 
 class SimplestatsClient
 {
@@ -277,9 +278,6 @@ class SimplestatsClient
      */
     public function createVisitorHash(?string $time, ?string $ip, ?string $userAgent): string
     {
-        $time = Carbon::parse($time);
-        $visitorHash = hash('sha256', $ip.$userAgent.$time->format('Y-m-d').config('app.key'));
-
-        return substr($visitorHash, 0, 32);
+        return VisitorHash::make($ip, $userAgent, Carbon::parse($time)->format('Y-m-d'), (string) config('app.key'));
     }
 }

@@ -3,27 +3,24 @@
 namespace SimpleStatsIo\LaravelClient\Services;
 
 use Illuminate\Support\Str;
+use SimpleStatsIo\PhpClient\Rules\PagePath as PagePathRule;
 
 /**
- * Kept in sync with PagePathHelper::normalize() and FileHelper (SimpleStats backend),
- * so a page reads identically as entry page and as viewed page. Case is kept on purpose.
+ * Accepts raw request input (pagination values, urls with query and fragment) and applies
+ * the rule the backend normalizes with, so a page reads identically as entry page and as
+ * viewed page.
  */
 class PagePath
 {
     public const MAX_LENGTH = 255;
 
-    protected const NON_PAGE_EXTENSIONS = [
-        // images
-        'jpg', 'jpeg', 'png', 'apng', 'gif', 'bmp', 'webp', 'svg', 'tif', 'tiff', 'avif', 'ico',
-        // documents
-        'css', 'js', 'js.map', 'json', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'xml', 'yaml',
-        // media
-        'mp3', 'wav', 'flac', 'mp4', 'avi', 'mov', 'mkv', 'webm', 'ogg', 'wmv',
-        // archive
-        'zip', 'tar', 'gz', '7z', 'rar', 'bak', 'sql', 'tgz',
-        // server
-        'env', 'ini', 'sh', 'inc', 'exe', 'settings', 'back', 'fileupload', 'conf',
-    ];
+    /** Kept for subclasses written against earlier versions. */
+    protected const NON_PAGE_EXTENSIONS = PagePathRule::NON_PAGE_EXTENSIONS;
+
+    protected static function hasNonPageExtension(string $path): bool
+    {
+        return PagePathRule::hasNonPageExtension($path);
+    }
 
     public static function normalize(mixed $path): ?string
     {
@@ -37,28 +34,14 @@ class PagePath
             return null;
         }
 
-        if ($path !== '/' && Str::endsWith($path, '/')) {
-            $path = Str::beforeLast($path, '/');
-        }
+        $path = PagePathRule::normalize($path);
 
-        if (self::hasNonPageExtension($path)) {
+        if ($path === null) {
             return null;
         }
 
         // The backend cuts at 252 characters plus "...", so any limit above that
         // yields the same stored page while keeping batches small.
         return Str::substr($path, 0, self::MAX_LENGTH);
-    }
-
-    /**
-     * Matches only a dotted extension of the last path segment, so slugs that merely end in
-     * those letters (e.g. "/accept-json", "/commit-hash", "/holding-you-back") stay pages.
-     */
-    protected static function hasNonPageExtension(string $path): bool
-    {
-        $lastSegment = Str::lower(Str::afterLast($path, '/'));
-        $extensions = array_map(fn (string $extension): string => '.'.$extension, self::NON_PAGE_EXTENSIONS);
-
-        return Str::endsWith($lastSegment, $extensions);
     }
 }

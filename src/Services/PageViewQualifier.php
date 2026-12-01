@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
+use SimpleStatsIo\PhpClient\Rules\PageView;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -15,8 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
  * the request headers and the final response only. Visitor identity, dedup and the
  * daily cap are not part of it (see PageViewState).
  *
- * The SimpleStats backend applies the same document rules to hits of edge functions
- * (StatsHitService), keep both in sync.
+ * The header and status rules are shared with the backend (php-client's PageView rule),
+ * only the framework specific signals live here.
  */
 class PageViewQualifier
 {
@@ -55,7 +56,7 @@ class PageViewQualifier
             return true;
         }
 
-        if ($status < 200 || $status > 299 || $status === 204 || $status === 205) {
+        if (! PageView::isSuccessfulStatus($status)) {
             return false;
         }
 
@@ -67,7 +68,7 @@ class PageViewQualifier
             return $response->headers->get('X-Inertia') === 'true';
         }
 
-        return Str::startsWith(Str::lower((string) $response->headers->get('Content-Type', '')), 'text/html');
+        return PageView::isHtml($response->headers->get('Content-Type'));
     }
 
     /**
@@ -89,10 +90,7 @@ class PageViewQualifier
      */
     protected function isSpeculative(Request $request): bool
     {
-        return Str::contains((string) $request->header('Sec-Purpose', ''), ['prefetch', 'prerender'])
-            || $request->header('Purpose') === 'prefetch'
-            || $request->header('X-Moz') === 'prefetch'
-            || $request->hasHeader('Precognition');
+        return PageView::isSpeculative($request->headers->all()) || $request->hasHeader('Precognition');
     }
 
     protected function classify(Request $request): ?string
@@ -122,17 +120,7 @@ class PageViewQualifier
             return $request->hasHeader('HX-Boosted') ? self::DOCUMENT : null;
         }
 
-        if ($request->hasHeader('Sec-Fetch-Dest')) {
-            return $request->header('Sec-Fetch-Dest') === 'document' ? self::DOCUMENT : null;
-        }
-
-        // No Sec-Fetch headers: plain http, old browsers
-        if ($request->header('X-Requested-With') === 'XMLHttpRequest'
-            || ! Str::contains((string) $request->header('Accept', ''), 'text/html')) {
-            return null;
-        }
-
-        return self::DOCUMENT;
+        return PageView::isDocumentRequest($request->headers->all()) ? self::DOCUMENT : null;
     }
 
     /**

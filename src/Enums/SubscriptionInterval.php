@@ -2,6 +2,11 @@
 
 namespace SimpleStatsIo\LaravelClient\Enums;
 
+use SimpleStatsIo\PhpClient\Rules\SubscriptionInterval as SharedSubscriptionInterval;
+
+/**
+ * Kept as the package's own type, customers reference it in their TrackingSubscription.
+ */
 enum SubscriptionInterval: string
 {
     case Month = 'month';
@@ -10,11 +15,7 @@ enum SubscriptionInterval: string
 
     public function months(): int
     {
-        return match ($this) {
-            self::Month => 1,
-            self::Quarter => 3,
-            self::Year => 12,
-        };
+        return SharedSubscriptionInterval::from($this->value)->months();
     }
 
     /**
@@ -24,18 +25,6 @@ enum SubscriptionInterval: string
      */
     public static function fromBillingCycle(?string $unit, int $count): ?self
     {
-        $months = match (rtrim(strtolower((string) $unit), 's')) {
-            'month' => $count,
-            'year' => $count * 12,
-            default => null,
-        };
-
-        foreach (self::cases() as $interval) {
-            if ($interval->months() === $months) {
-                return $interval;
-            }
-        }
-
-        return null;
+        return self::tryFrom((string) SharedSubscriptionInterval::fromBillingCycle($unit, $count)?->value);
     }
 }
