@@ -2,6 +2,22 @@
 
 All notable changes to `simplestats-client` will be documented in this file.
 
+## v6.6.0 - 2026-12-01
+
+### Changed
+
+- The visitor hash, host extraction, page path normalization, the page view rules, the subscription interval lengths and the bot detection now come from `simplestats-io/php-client` 1.1, the same code the SimpleStats backend runs. Tracking behaves as before. Protected methods of `CheckTracking`, `PagePath` and the `SubscriptionInterval` enum stay available for subclasses.
+
+### Fixed
+
+- A broken referer URL such as `http:///x` no longer records "http" as referer.
+
+### Upgrade notes
+
+- New dependency: `simplestats-io/php-client ^1.1`, installed automatically with `composer update`.
+
+**Full Changelog**: https://github.com/simplestats-io/laravel-client/compare/v6.5.1...v6.6.0
+
 ## v6.5.1 - 2026-11-30
 
 ### Changed
@@ -234,6 +250,7 @@ The new block is off by default. Republish or add it manually to `config/simples
 
 
 
+
 ```
 Existing installs whose published config predates this release are unaffected: without the key, no route is registered and nothing changes.
 
@@ -255,6 +272,7 @@ Add this to your layout, for example `resources/views/layout.antlers.html` in St
 <noscript>
     <img src="/assets/v" alt="" width="1" height="1" style="position:absolute">
 </noscript>
+
 
 
 
@@ -361,6 +379,7 @@ public function getTrackingSubscription(): ?TrackingSubscription
 
 
 
+
 ```
 For subscription payments, return a `TrackingSubscription` with the plan and interval so we can attribute and segment recurring revenue:
 
@@ -376,6 +395,7 @@ public function getTrackingSubscription(): ?TrackingSubscription
         default => null,
     };
 }
+
 
 
 
@@ -457,6 +477,7 @@ To get started, set in `config/simplestats-client.php`:
 
 
 
+
 ```
 See the [custom properties docs](https://simplestats.io/docs/how-to-track-custom-properties.html) for the full walkthrough.
 
@@ -497,6 +518,7 @@ For headless / SPA / stateless setups, set in `config/simplestats-client.php`:
 ```php
 'middleware_groups' => ['api'],
 'tracking_storage' => 'cache',
+
 
 
 
