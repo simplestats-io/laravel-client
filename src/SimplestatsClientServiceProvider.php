@@ -21,6 +21,7 @@ use SimpleStatsIo\LaravelClient\Observers\PaymentObserver;
 use SimpleStatsIo\LaravelClient\Observers\UserObserver;
 use SimpleStatsIo\LaravelClient\PaymentProviders\PaymentProviders;
 use SimpleStatsIo\LaravelClient\Services\ApiConnector;
+use SimpleStatsIo\LaravelClient\Services\DeferredCallbacksFallback;
 use SimpleStatsIo\LaravelClient\Services\PageViewBuffer;
 use SimpleStatsIo\LaravelClient\Services\PageViewSettings;
 use SimpleStatsIo\LaravelClient\Storage\CacheTrackingStorage;
@@ -50,6 +51,12 @@ class SimplestatsClientServiceProvider extends PackageServiceProvider
                     ->publishConfigFile()
                     ->askToStarRepoOnGitHub('simplestats-io/laravel-client');
             });
+    }
+
+    public function packageRegistered(): void
+    {
+        // Scoped, so the decision and the collected callbacks belong to one request.
+        $this->app->scoped(DeferredCallbacksFallback::class);
     }
 
     /**

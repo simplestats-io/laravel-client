@@ -1,6 +1,7 @@
 <?php
 
 use Composer\InstalledVersions;
+use SimpleStatsIo\LaravelClient\Services\DeferredCallbacksFallback;
 
 if (! function_exists('safeDefer')) {
     /**
@@ -9,7 +10,7 @@ if (! function_exists('safeDefer')) {
     function safeDefer(?callable $callback = null, ?string $name = null, bool $always = false): void
     {
         if (function_exists('Illuminate\Support\defer')) {
-            Illuminate\Support\defer(...func_get_args());
+            app(DeferredCallbacksFallback::class)->defer($callback, $name, $always);
         } else {
             $callback();
         }
