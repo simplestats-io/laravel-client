@@ -2,6 +2,23 @@
 
 All notable changes to `simplestats-client` will be documented in this file.
 
+## v6.7.0 - 2026-12-02
+
+### Added
+
+- The Cashier Paddle provider can be extended: a subclass set as `tracking_types.payment.provider` (e.g. to map Paddle prices to your own plan names) is now used for payments and refunds. Before, the base provider handled them.
+- A warning in the log, at most once a day, when the `InvokeDeferredCallbacks` middleware is missing. Other deferred callbacks of your app still need it, see [Deferred Function Compatibility](https://simplestats.io/docs/troubleshooting#deferred-function-compatibility).
+
+### Fixed
+
+- Tracking events of web requests are no longer lost in apps whose `app/Http/Kernel.php` lacks the `InvokeDeferredCallbacks` middleware. Laravel never runs `defer()` callbacks there, so no visitor, login, user, payment or custom event was sent. The client now notices the missing middleware and dispatches its jobs itself after the response, with the same rule as Laravel: skipped for 4xx/5xx responses unless marked as always. Console commands and queue jobs are unchanged.
+
+### What's Changed
+
+* Send tracking events without the InvokeDeferredCallbacks middleware by @Sairahcaz in https://github.com/simplestats-io/laravel-client/pull/39
+
+**Full Changelog**: https://github.com/simplestats-io/laravel-client/compare/v6.6.0...v6.7.0
+
 ## v6.6.0 - 2026-12-01
 
 ### Changed
@@ -251,6 +268,7 @@ The new block is off by default. Republish or add it manually to `config/simples
 
 
 
+
 ```
 Existing installs whose published config predates this release are unaffected: without the key, no route is registered and nothing changes.
 
@@ -272,6 +290,7 @@ Add this to your layout, for example `resources/views/layout.antlers.html` in St
 <noscript>
     <img src="/assets/v" alt="" width="1" height="1" style="position:absolute">
 </noscript>
+
 
 
 
@@ -380,6 +399,7 @@ public function getTrackingSubscription(): ?TrackingSubscription
 
 
 
+
 ```
 For subscription payments, return a `TrackingSubscription` with the plan and interval so we can attribute and segment recurring revenue:
 
@@ -395,6 +415,7 @@ public function getTrackingSubscription(): ?TrackingSubscription
         default => null,
     };
 }
+
 
 
 
@@ -478,6 +499,7 @@ To get started, set in `config/simplestats-client.php`:
 
 
 
+
 ```
 See the [custom properties docs](https://simplestats.io/docs/how-to-track-custom-properties.html) for the full walkthrough.
 
@@ -518,6 +540,7 @@ For headless / SPA / stateless setups, set in `config/simplestats-client.php`:
 ```php
 'middleware_groups' => ['api'],
 'tracking_storage' => 'cache',
+
 
 
 
