@@ -238,3 +238,30 @@ it('does nothing when the provider is not configured', function () {
 
     expect(sentPayments())->toBeEmpty();
 });
+
+it('uses an app subclass of the provider for payments and refunds', function () {
+    $subclass = new class extends CashierPaddle
+    {
+        protected function planName(array $data, ?string $priceId): ?string
+        {
+            return 'Plan of '.$priceId;
+        }
+    };
+    app('events')->forget(TransactionCompleted::class);
+    app('events')->forget(TransactionUpdated::class);
+    app('events')->forget(WebhookReceived::class);
+    config(['simplestats-client.tracking_types.payment.provider' => $subclass::class]);
+    app()->getProvider(SimplestatsClientServiceProvider::class)->boot();
+
+    $transaction = paddleTransaction($this->user);
+    TransactionCompleted::dispatch($this->user, $transaction, paddlePayload());
+
+    $this->paddleTransaction = paddlePayload()['data'];
+    WebhookReceived::dispatch(['event_type' => 'adjustment.updated', 'data' => [
+        'status' => 'approved',
+        'transaction_id' => 'txn_01',
+    ]]);
+
+    expect(sentPayments())->toHaveCount(2)
+        ->each(fn ($payment) => $payment->subscription_plan->toBe('Plan of pri_pro'));
+});

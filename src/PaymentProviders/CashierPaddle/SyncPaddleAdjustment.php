@@ -17,12 +17,22 @@ class SyncPaddleAdjustment implements ShouldQueue
 
     public array $backoff = [10, 60, 600, 3600];
 
-    public function __construct(public string $paddleTransactionId)
+    /**
+     * The configured provider, which may be an app's subclass. Not promoted: jobs queued before
+     * this property existed are unserialized without it and need the default.
+     */
+    public string $provider = CashierPaddle::class;
+
+    /**
+     * @param  class-string<CashierPaddle>  $provider
+     */
+    public function __construct(public string $paddleTransactionId, string $provider = CashierPaddle::class)
     {
+        $this->provider = $provider;
         $this->queue = config('simplestats-client.queue');
     }
 
-    public function handle(CashierPaddle $provider): void
+    public function handle(): void
     {
         $transaction = Cashier::$transactionModel::where('paddle_id', $this->paddleTransactionId)->first();
 
@@ -33,6 +43,9 @@ class SyncPaddleAdjustment implements ShouldQueue
             return;
         }
 
-        $provider->track($transaction, $transaction->asPaddleTransaction());
+        // a provider class renamed or removed while the job waited must not lose the refund
+        $provider = is_a($this->provider, CashierPaddle::class, true) ? $this->provider : CashierPaddle::class;
+
+        app($provider)->track($transaction, $transaction->asPaddleTransaction());
     }
 }

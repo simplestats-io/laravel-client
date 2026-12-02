@@ -25,9 +25,10 @@ class CashierPaddle implements PaymentProvider
 
     public function register(): void
     {
-        Event::listen(TransactionCompleted::class, [self::class, 'handleTransactionCompleted']);
-        Event::listen(TransactionUpdated::class, [self::class, 'handleTransactionUpdated']);
-        Event::listen(WebhookReceived::class, [self::class, 'handleWebhookReceived']);
+        // static, not self: an app can extend this provider (e.g. its own plan names)
+        Event::listen(TransactionCompleted::class, [static::class, 'handleTransactionCompleted']);
+        Event::listen(TransactionUpdated::class, [static::class, 'handleTransactionUpdated']);
+        Event::listen(WebhookReceived::class, [static::class, 'handleWebhookReceived']);
     }
 
     // The listeners run inside Cashier's webhook request: a failure here must not fail the
@@ -63,7 +64,7 @@ class CashierPaddle implements PaymentProvider
 
         // Bus::dispatch() instead of ::dispatch(): a PendingDispatch would only dispatch in its
         // destructor, outside of rescue(), and a sync queue runs the job right there.
-        rescue(fn () => Bus::dispatch(new SyncPaddleAdjustment($adjustment['transaction_id'])));
+        rescue(fn () => Bus::dispatch(new SyncPaddleAdjustment($adjustment['transaction_id'], static::class)));
     }
 
     /**
