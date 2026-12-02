@@ -2,6 +2,18 @@
 
 All notable changes to `simplestats-client` will be documented in this file.
 
+## v6.6.1 - 2026-12-02
+
+### Fixed
+
+- Tracking events of web requests are no longer lost in apps whose `app/Http/Kernel.php` lacks the `InvokeDeferredCallbacks` middleware. Laravel never runs `defer()` callbacks there, so no visitor, login, user, payment or custom event was sent. The client now notices the missing middleware and dispatches its jobs itself after the response, with the same rule as Laravel: skipped for 4xx/5xx responses unless marked as always. Console commands and queue jobs are unchanged.
+
+### Added
+
+- A warning in the log, at most once a day, when the `InvokeDeferredCallbacks` middleware is missing. Other deferred callbacks of your app still need it, see [Deferred Function Compatibility](https://simplestats.io/docs/troubleshooting#deferred-function-compatibility).
+
+**Full Changelog**: https://github.com/simplestats-io/laravel-client/compare/v6.6.0...v6.6.1
+
 ## v6.6.0 - 2026-12-01
 
 ### Changed
